@@ -1,5 +1,5 @@
 // Builds the PDFs in the repo root from the HTML files in source/ using headless Chromium.
-// Usage: node scripts/build-pdf.js
+// Usage: node scripts/build-pdf.js [source-file.html ...]
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -54,11 +54,27 @@ const DOCS = [
     subject: 'How to run the 3-day AI voice agent bootcamp: setup, run-sheets, accounts and troubleshooting',
     keywords: ['BGIEM', 'Code the Voice', 'trainer guide', 'bootcamp'],
   },
+  {
+    src: 'ctv-student-handbook.html',
+    out: 'BGIEM_Code_the_Voice_Student_Handbook.pdf',
+    title: 'Code the Voice - Student Handbook',
+    subject: 'Step-by-step handbook for students of the 3-day AI voice agent bootcamp',
+    keywords: ['BGIEM', 'Code the Voice', 'student handbook', 'bootcamp'],
+  },
 ];
+
+// Optional filter: `node scripts/build-pdf.js ctv-trainer-guide.html` builds only the
+// documents whose source file name is given; with no arguments every PDF is built.
+const only = process.argv.slice(2);
+const selected = only.length ? DOCS.filter(d => only.includes(d.src)) : DOCS;
+if (only.length && !selected.length) {
+  console.error('No document matches:', only.join(', '));
+  process.exit(1);
+}
 
 (async () => {
   const browser = await chromium.launch();
-  for (const d of DOCS) {
+  for (const d of selected) {
     const out = path.join(root, d.out);
     // Templates with {{VARS}} are filled into a temporary copy next to the source,
     // so that relative asset paths still resolve.
