@@ -151,3 +151,97 @@ source/ctv-trainer-guide.html    → BGIEM_Code_the_Voice_Trainer_Guide.pdf
   research notes or is marked as needing a check.
 - No secrets are committed. `.env` and `*.db` are git-ignored.
 - PDFs render cleanly with no overflow or orphaned headings.
+
+## 5. Verified technical decisions (research of 29 Nov 2026)
+
+The research notes live outside the repo. The points that drive the build:
+
+- **Pipecat 1.17.0** (requires Python ≥ 3.11)
+  - **Install:** `pip install "pipecat-ai[runner,webrtc,silero,deepgram,google,elevenlabs]==1.17.0"`.
+  - **Windows:** binary wheels resolve only on Python **3.12 and 3.13** for x64, so lab PCs need Python 3.12 or 3.13.
+  - **The 1.x API is not the 0.0.x API:**
+    - `PipelineWorker` + `WorkerRunner` replace `PipelineTask`/`PipelineRunner`.
+    - Silero VAD goes in `LLMUserAggregatorParams(vad_analyzer=...)` on `LLMContextAggregatorPair`.
+    - Services take `settings=Service.Settings(...)`.
+    - Tool schemas live in `pipecat.adapters.llm.schemas.*`.
+    - Interruptions are on by default.
+    - The bot speaks first via `@worker.rtvi.event_handler("on_client_ready")`, which queues `LLMRunFrame()`.
+  - **Dev runner:** `python bot.py -t webrtc` serves the prebuilt UI at `http://localhost:7860/client/`. It needs no Daily account.
+- **Speech-to-text:** Deepgram `nova-3` with `language="multi"` handles Hindi + English code-switching. Flux multilingual (`flux-general-multi`) is the documented alternative.
+- **LLM:** Gemini, with the model set through `GEMINI_MODEL`.
+  - Default: `gemini-3.5-flash-lite`, because the free-tier daily limits of Flash are too low for a class.
+  - Billing is recommended for a live class.
+  - Pipecat's own default is `gemini-3.6-flash`.
+- **Text-to-speech:** ElevenLabs `eleven_flash_v2_5`, which includes Hindi.
+  - The voice id comes from the instructor account's **premade** voices, set through `ELEVENLABS_VOICE_ID`.
+  - Voice Library voices are refused over the API on the free plan.
+- **Optional India-based provider:** Sarvam STT/TTS ships in Pipecat 1.17 (`sarvam` extra). It is documented in the README as an alternative and is not the default.
+- **ElevenLabs Agents:** the product is now called "ElevenAgents".
+  - Since 9 Nov 2026, Agents Home opens the "Architect" builder; a blank agent is still available.
+  - The kit uses these features:
+    - system tools: `end_call`, `language_detection`, `transfer_to_agent`, `transfer_to_number`, `skip_turn`, `play_keypad_touch_tone`, `voicemail_detection`
+    - native Google Calendar (OAuth) and Cal.com integrations
+    - workflows with subagent, tool and transfer nodes
+    - versioning → branches → traffic split for A/B tests
+    - Security-tab guardrails: Focus, Manipulation, Content and Custom
+    - the Tests tab: Next reply, Tool call and Simulation
+    - the "Test AI agent" button and a talk-to link
+  - **Labels not confirmed in a live account:** the guide marks UI labels "(label may differ)" wherever a live check is pending.
+- **Browser speech:**
+  - Use `window.SpeechRecognition || window.webkitSpeechRecognition`.
+  - Serve over `http://localhost`, because `file://` does not work. A plain-http LAN IP blocks the microphone.
+  - `speechSynthesis.speak()` needs a user click first.
+  - Split long replies by sentence to avoid Chrome's ~15 s cut-off.
+  - Weather: Open-Meteo geocoding `/v1/search` then forecast `current=temperature_2m,weather_code&timezone=auto`. CORS is allowed and no key is needed. Show the "Weather data by Open-Meteo.com" attribution.
+- **Age terms (unresolved — decision for BGIEM):**
+  - Deepgram, ElevenLabs and the Gemini API require users to be 18+.
+  - Gemini and ElevenLabs also restrict apps directed at under-18s; ElevenLabs allows them only with its written approval.
+  - The kit therefore supports **trainer-operated accounts**: students design the prompts, flows and code, and a trainer or mentor account runs the paid services.
+  - The trainer guide states the decision BGIEM must take before running the bootcamp with under-18 students.
+
+## 6. Shared sample data (identical across Day 1, Day 2 and Day 3)
+
+All of this data is fictional and labelled as such wherever it appears.
+
+**Riverside Demo School, Narmada Road, Jabalpur**
+
+| Item | Detail |
+|---|---|
+| School hours | Monday to Saturday, 8:00 am to 2:00 pm |
+| Office hours | Monday to Friday, 9:00 am to 4:00 pm; Saturday, 9:00 am to 12:00 pm |
+| Closed | Sundays and listed holidays |
+| Phone | +91 98765 00000 (sample) |
+| Email | office@riverside-demo.example |
+| Principal | "Mrs. A. Sharma (sample)" |
+| Classes | Nursery to Class 12; CBSE (sample) |
+| Bookable appointments | `campus visit` (for new parents) and `parent-teacher meeting` |
+| Weekday slots | 10:00, 11:00, 12:00 and 15:00 |
+| Saturday slots | 10:00 and 11:00 |
+| Sunday slots | none |
+
+**Fee reminder (outbound)**
+
+| Item | Detail |
+|---|---|
+| Term | Term 2 |
+| Amount | ₹12,500 (sample) |
+| Due date | 15 December 2026 |
+| How to pay | at the school office or through the school app |
+| Payment details | never collected on the call |
+
+**CareWell Demo Clinic, Jabalpur**
+
+| Item | Detail |
+|---|---|
+| Doctors | Dr. R. Mehta (general physician), Dr. S. Khan (paediatrics) |
+| OPD hours | 10:00 am to 1:00 pm and 5:00 pm to 8:00 pm, Monday to Saturday |
+| Emergencies | the agent always says "call 112 or go to the nearest hospital" |
+
+**Demo Institute of Technology, Jabalpur**
+
+| Item | Detail |
+|---|---|
+| Courses | B.Tech in CSE, CSE (AI & ML), ECE and Mechanical |
+| Admission route | JEE Main / state counselling |
+| Enquiry desk hours | 10:00 am to 5:00 pm |
+| Fees | the agent always says "as per the official prospectus" and never quotes a number |
