@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code the Voice – Day 1 Voice Loop</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-state="idle">
+  <div class="page">
+    <header>
+      <p class="kicker">BGIEM · Code the Voice · Day 1 solution</p>
+      <h1>Code the Voice – Day 1 Voice Loop</h1>
+      <ol class="cascade" aria-label="How the voice loop works">
+        <li class="step step-listen"><span class="step-num">1</span><strong>Listen</strong><span class="step-what">Speech to text</span></li>
+        <li class="step step-think"><span class="step-num">2</span><strong>Think</strong><span class="step-what">brain.js picks a reply</span></li>
+        <li class="step step-speak"><span class="step-num">3</span><strong>Speak</strong><span class="step-what">Text to speech</span></li>
+      </ol>
+    </header>
+
+    <main class="card">
+      <p id="boot-note" class="problem">
+        If this message does not go away, the app did not start. Open a terminal in this folder,
+        run <code>python -m http.server 8000</code> and open <code>http://localhost:8000</code> in Google Chrome.
+        If the server is already running, press F12 and read the Console, then see "Troubleshooting" in the README.
+      </p>
+      <p id="problem" class="problem" role="alert" hidden></p>
+
+      <div class="toolbar">
+        <fieldset class="lang-switch">
+          <legend>Language</legend>
+          <label><input type="radio" name="lang" value="en-IN" checked><span>English</span></label>
+          <label><input type="radio" name="lang" value="hi-IN"><span>Hindi</span></label>
+        </fieldset>
+        <p id="voice-note" class="voice-note"></p>
+      </div>
+
+      <div class="talk">
+        <button id="mic" class="mic" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+          <span id="mic-label">Tap to talk</span>
+        </button>
+        <p id="status" class="status" role="status">Starting…</p>
+        <p id="heard" class="heard"></p>
+        <div class="talk-actions">
+          <button id="stop" class="stop" type="button" disabled>Stop speaking</button>
+          <div id="timer" class="timer" hidden>
+            <span>Timer</span>
+            <span id="timer-text" class="timer-text">0:00</span>
+            <button id="timer-cancel" class="link-button" type="button">Cancel timer</button>
+          </div>
+        </div>
+      </div>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Conversation</h2>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+
+      <section aria-labelledby="try-title">
+        <h2 id="try-title">Try saying</h2>
+        <div id="suggestions" class="chips">
+          <button class="chip" type="button" data-lang="en-IN">Hello</button>
+          <button class="chip" type="button" data-lang="en-IN">What time is it?</button>
+          <button class="chip" type="button" data-lang="en-IN">What is today's date?</button>
+          <button class="chip" type="button" data-lang="en-IN">What is 12 times 4?</button>
+          <button class="chip" type="button" data-lang="en-IN">Set a timer for 10 seconds</button>
+          <button class="chip" type="button" data-lang="en-IN">Tell me a joke</button>
+          <button class="chip" type="button" data-lang="en-IN">School office hours</button>
+          <button class="chip" type="button" data-lang="en-IN">What is the weather in Jabalpur?</button>
+          <button class="chip" type="button" data-lang="en-IN">School ka time kya hai?</button>
+          <button class="chip" type="button" data-lang="en-IN">5 jod 3 kitna hota hai?</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">नमस्ते</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">समय क्या है?</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">आज की तारीख क्या है?</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">12 गुणा 4 कितना है?</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">10 सेकंड का टाइमर लगाओ</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">चुटकुला सुनाओ</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">स्कूल का फ़ोन नंबर बताओ</button>
+          <button class="chip" type="button" data-lang="hi-IN" lang="hi">जबलपुर का मौसम कैसा है?</button>
+        </div>
+        <form id="type-form" class="type-form">
+          <label for="type-input">No microphone? Type your question</label>
+          <div class="type-row">
+            <input id="type-input" type="text" autocomplete="off" placeholder="What time is it?">
+            <button type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer>
+      <p>Riverside Demo School is a fictional school. Its details are sample data, for practice.</p>
+      <p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p>
+    </footer>
+  </div>
+</body>
+</html>
