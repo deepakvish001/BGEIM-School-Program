@@ -85,8 +85,17 @@ def test_past_date_is_rejected():
 
 
 def test_date_after_the_window_is_rejected():
-    with pytest.raises(BookingError, match="open only until Sunday, 13 December 2026"):
+    # The window ends on Sunday 13 December, which has no slots, so the message names
+    # the last day that does.
+    with pytest.raises(BookingError, match="open only until Saturday, 12 December 2026"):
         booking_db.check_available_slots(AFTER_WINDOW)
+
+
+def test_bookable_dates_can_start_from_a_given_day():
+    days = booking_db.bookable_dates(booking_db.date(2027, 1, 4))
+    assert len(days) == 14
+    assert (days[0].isoformat(), days[-1].isoformat()) == ("2027-01-04", "2027-01-17")
+    assert booking_db.bookable_dates()[0].isoformat() == TODAY  # default: today in India
 
 
 @pytest.mark.parametrize("bad_date", ["tomorrow", "30-11-2026", "2026/12/01", "kal", "", None])
@@ -228,6 +237,11 @@ def test_cancel_unknown_id():
         booking_db.cancel_booking("RDS-9999")
     with pytest.raises(BookingError, match="Please give the booking id"):
         booking_db.cancel_booking("")
+
+
+def test_cancel_with_a_very_long_number_is_a_friendly_error():
+    with pytest.raises(BookingError, match="is not a booking id"):
+        booking_db.cancel_booking("RDS-" + "9" * 25)  # too big for SQLite
 
 
 def test_cancel_twice():

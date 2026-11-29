@@ -88,9 +88,9 @@ def describe_date(day: date) -> str:
     return f"{day:%A}, {day.day} {day:%B} {day.year}"
 
 
-def bookable_dates() -> list[date]:
-    """Today and the next 13 days."""
-    today = now_in_india().date()
+def bookable_dates(today: date | None = None) -> list[date]:
+    """Today and the next 13 days. Without a date, today is the date in India now."""
+    today = today or now_in_india().date()
     return [today + timedelta(days=offset) for offset in range(BOOKING_WINDOW_DAYS)]
 
 
@@ -239,14 +239,15 @@ def _parse_bookable_date(text: str | None) -> date:
         ) from None
 
     today = now_in_india().date()
-    last_day = today + timedelta(days=BOOKING_WINDOW_DAYS - 1)
+    last_open_day = max(d for d in bookable_dates(today) if slot_times_for(d))  # not a Sunday
     if day < today:
         raise BookingError(
             f"{describe_date(day)} has already passed. Today is {describe_date(today)}."
         )
-    if day > last_day:
+    if day > last_open_day:
         raise BookingError(
-            f"Bookings are open only until {describe_date(last_day)}. Please choose an earlier day."
+            f"Bookings are open only until {describe_date(last_open_day)}. "
+            "Please choose an earlier day."
         )
     if day.weekday() == 6:
         raise BookingError(
@@ -291,6 +292,8 @@ def _parse_booking_id(text: str | None) -> int:
     digits = re.sub(r"\D", "", str(text or ""))  # 'RDS-1001', 'rds 1001' and '1001' all work
     if not digits:
         raise BookingError("Please give the booking id, for example RDS-1001.")
+    if len(digits) > 9:  # a number this long is not an id, and SQLite cannot store it
+        raise BookingError(f"'{text}' is not a booking id. A booking id looks like RDS-1001.")
     return int(digits) - BOOKING_ID_OFFSET
 
 

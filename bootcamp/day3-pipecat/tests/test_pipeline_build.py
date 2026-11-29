@@ -12,16 +12,20 @@ import re
 import subprocess
 import sys
 import warnings
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pipecat
 import pytest
 from conftest import FAKE_SETTINGS
+from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.runner.types import SmallWebRTCRunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
+from pipecat.turns.user_mute import MuteUntilFirstBotCompleteUserMuteStrategy
 
 import bot
 import bot_solution
@@ -117,6 +121,41 @@ def test_services_use_the_planned_settings(name):
 
 
 @pytest.mark.parametrize("name", BUILDS)
+def test_only_the_outbound_greeting_cannot_be_interrupted(name):
+    pipeline, _, _ = build_offline(name)
+    strategies = stage(pipeline, "LLMUserAggregator")._params.user_mute_strategies
+    expected = [MuteUntilFirstBotCompleteUserMuteStrategy] if "outbound" in name else []
+    assert [type(strategy) for strategy in strategies] == expected
+
+
+@pytest.fixture
+def log_lines():
+    """Collect what the bot logs at INFO and above, as the students' terminal shows it."""
+    lines = []
+    sink = logger.add(lambda message: lines.append(message.record["message"]), level="INFO")
+    yield lines
+    logger.remove(sink)
+
+
+@pytest.mark.parametrize("name", BUILDS)
+def test_terminal_shows_what_the_caller_and_the_bot_said(name, log_lines):
+    pipeline, _, _ = build_offline(name)
+    user = stage(pipeline, "LLMUserAggregator")
+    assistant = stage(pipeline, "LLMAssistantAggregator")
+    log_lines.clear()  # keep only the lines from the two handlers below
+
+    async def main():
+        for handler in our_handlers(user, "on_user_turn_message_added"):
+            await handler(user, SimpleNamespace(content="Kal koi slot hai?"))
+        for handler in our_handlers(assistant, "on_assistant_turn_stopped"):
+            await handler(assistant, SimpleNamespace(content="Haan, kal 10 baje slot hai."))
+            await handler(assistant, SimpleNamespace(content=""))  # a turn with only a function
+
+    asyncio.run(main())
+    assert log_lines == ["Caller said: Kal koi slot hai?", "Bot said: Haan, kal 10 baje slot hai."]
+
+
+@pytest.mark.parametrize("name", BUILDS)
 def test_tools_are_advertised_to_gemini(name):
     pipeline, context, _ = build_offline(name)
     llm = stage(pipeline, "GoogleLLMService")
@@ -143,6 +182,14 @@ def test_prompt_knows_today_and_keeps_the_guardrails(name):
     assert "Tue 2026-12-01" in prompt and "Sat 2026-12-12" in prompt  # the next 14 days
     for guardrail in ("Aadhaar", "OTP", "112", "AI assistant", "spoken aloud", "Devanagari"):
         assert guardrail in prompt
+
+
+@pytest.mark.parametrize("build_prompt", [bot.build_system_prompt, bot_solution.inbound_prompt])
+def test_prompt_lists_the_14_days_from_the_date_it_is_given(build_prompt):
+    prompt = build_prompt(date(2027, 1, 4))  # the clock in the tests says 30 November 2026
+    assert "Today is Monday, 4 January 2027 (2027-01-04)" in prompt
+    assert "Mon 2027-01-04" in prompt and "Sun 2027-01-17" in prompt
+    assert "2026-11-30" not in prompt
 
 
 def test_outbound_prompt_follows_the_fee_reminder_script():
@@ -208,7 +255,7 @@ def our_handlers(pipecat_object, event_name):
     ],
 )
 def test_bot_greets_first_and_stops_when_the_caller_leaves(
-    monkeypatch, module, agent_mode, first_message
+    monkeypatch, capsys, restore_loguru, module, agent_mode, first_message
 ):
     if agent_mode:
         monkeypatch.setenv("AGENT_MODE", agent_mode)
@@ -252,6 +299,21 @@ def test_bot_greets_first_and_stops_when_the_caller_leaves(
     assert first_message in greeting["content"]
     assert [type(frame) for frame in queued] == [LLMRunFrame]
     assert runner.cancelled
+
+    # bot() turns the runner's DEBUG logging down to INFO, so the students' own lines
+    # (function calls, "Caller said", "Bot said") are easy to find.
+    logger.debug("a DEBUG detail from inside Pipecat")
+    logger.info("an INFO line from the bot")
+    terminal = capsys.readouterr().err
+    assert "an INFO line from the bot" in terminal
+    assert "a DEBUG detail" not in terminal
+
+
+@pytest.fixture
+def restore_loguru():
+    yield
+    logger.remove()  # bot() replaced loguru's handlers; put back a plain one
+    logger.add(sys.__stderr__)
 
 
 # --- no deprecated Pipecat API anywhere, including at import time -------------------

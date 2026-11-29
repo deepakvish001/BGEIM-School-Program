@@ -8,6 +8,7 @@ Open:  http://localhost:7860/client/  and click Connect.
 """
 
 import os
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -38,6 +39,7 @@ import booking_db
 load_dotenv(Path(__file__).with_name(".env"), override=True)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+LOG_LEVEL = "INFO"  # "DEBUG" shows every step inside Pipecat too (many lines)
 REQUIRED_SETTINGS = (
     "DEEPGRAM_API_KEY",
     "GOOGLE_API_KEY",
@@ -58,7 +60,7 @@ FIRST_MESSAGE = (
 
 
 def build_system_prompt(today: date) -> str:
-    next_days = ", ".join(f"{day:%a} {day.isoformat()}" for day in booking_db.bookable_dates())
+    next_days = ", ".join(f"{day:%a} {day.isoformat()}" for day in booking_db.bookable_dates(today))
     return f"""
 # Role
 You are the AI helpdesk assistant of Riverside Demo School, Narmada Road, Jabalpur.
@@ -110,9 +112,10 @@ Your voice is female, so in Hindi use feminine forms, for example "main book kar
 
 # =============================================================================
 # Functions the LLM can call. Each one has three parts:
-#   1. a schema: the name, description and inputs the LLM sees
-#   2. a handler: the Python code that runs when the LLM calls the function
-#   3. a registration: llm.register_function(name, handler), in register_functions()
+#   A. a schema: the name, description and inputs the LLM sees
+#   B. a handler: the Python code that runs when the LLM calls the function
+#   C. a registration: the schema goes in TOOLS, and register_functions() calls
+#      llm.register_function(name, handler)
 # =============================================================================
 DATE_INPUT = {"type": "string", "description": "The date as YYYY-MM-DD, for example 2026-12-01."}
 TYPE_INPUT = {
@@ -168,8 +171,9 @@ async def handle_book_appointment(params: FunctionCallParams):
 # TODO 2: add a new function, cancel_booking
 #   1. Uncomment the code below: delete the "# " at the start of each line
 #      (in VS Code, select the lines and press Ctrl+/).
-#   2. Replace each WRITE, and the ... after "result =". The function
-#      booking_db.cancel_booking(booking_id) already exists. Copy the pattern above.
+#   2. Replace the whole text inside each pair of quotes that starts with WRITE, and
+#      the ... after "result =". The function booking_db.cancel_booking(booking_id)
+#      already exists. Copy the pattern above.
 #   3. Part C: add cancel_booking_schema to TOOLS, register handle_cancel_booking in
 #      register_functions(), and tell the agent in the prompt when to use cancel_booking.
 # =============================================================================
@@ -252,6 +256,17 @@ def build_pipeline(transport: BaseTransport):
             assistant_aggregator,  # 7. what the bot said joins the context
         ]
     )
+
+    # Print each turn in the terminal, so you can see what the bot heard and said.
+    @user_aggregator.event_handler("on_user_turn_message_added")
+    async def on_user_turn_message_added(aggregator, message):
+        logger.info(f"Caller said: {message.content}")
+
+    @assistant_aggregator.event_handler("on_assistant_turn_stopped")
+    async def on_assistant_turn_stopped(aggregator, message):
+        if message.content:
+            logger.info(f"Bot said: {message.content}")
+
     return pipeline, context
 
 
@@ -292,6 +307,8 @@ TRANSPORT_PARAMS = {
 
 async def bot(runner_args: RunnerArguments):
     """The Pipecat dev runner calls this once for every new browser session."""
+    logger.remove()  # the runner prints DEBUG lines; show only LOG_LEVEL and above
+    logger.add(sys.stderr, level=LOG_LEVEL)
     transport = await create_transport(runner_args, TRANSPORT_PARAMS)
     await run_bot(transport, runner_args)
 

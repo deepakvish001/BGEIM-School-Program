@@ -11,7 +11,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
-from pipecat.frames.frames import EndWorkerFrame
+from pipecat.frames.frames import EndWorkerFrame, TTSSpeakFrame
 from pipecat.services.google.llm import GoogleLLMService
 
 import bot
@@ -229,11 +229,21 @@ def test_todo_2_scaffold_works_once_completed(registered):
 
 
 # --- end_call (solution, outbound) ------------------------------------------------
-def test_end_call_ends_the_worker_after_the_result(registered):
+def test_end_call_speaks_the_goodbye_then_ends_the_worker(registered):
     functions = solution_functions(registered, "outbound")
-    call = Call(functions["end_call"], {"reason": "finished"})
+    goodbye = "आपके समय के लिए धन्यवाद। Goodbye!"
+    call = Call(functions["end_call"], {"reason": "finished", "goodbye": goodbye})
 
     assert call.result == {"status": "call ended"}
-    assert call.properties.run_llm is False  # the goodbye was already said
-    assert len(call.llm.pushed_frames) == 1
-    assert isinstance(call.llm.pushed_frames[0], EndWorkerFrame)
+    assert call.properties.run_llm is False  # the LLM must not reply after the goodbye
+    assert [type(frame) for frame in call.llm.pushed_frames] == [TTSSpeakFrame, EndWorkerFrame]
+    assert call.llm.pushed_frames[0].text == goodbye
+    assert bot_solution.end_call_schema.required == ["reason", "goodbye"]
+
+
+@pytest.mark.parametrize("arguments", [{"reason": "finished"}, {"reason": "x", "goodbye": " "}])
+def test_end_call_without_a_goodbye_still_says_one(registered, arguments):
+    functions = solution_functions(registered, "outbound")
+    call = Call(functions["end_call"], arguments)
+    assert [type(frame) for frame in call.llm.pushed_frames] == [TTSSpeakFrame, EndWorkerFrame]
+    assert call.llm.pushed_frames[0].text == bot_solution.FALLBACK_GOODBYE

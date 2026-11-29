@@ -24,8 +24,8 @@ Riverside Demo School, its people, the student "Aarav" and the fee are all **fic
 | 0:15 to 0:30 | Live Demo: Booking a Session | The trainer runs `bot_solution.py` and books a slot on a live call. |
 | 0:30 to 1:30 | Building the Pipecat Pipeline | Teams run `bot.py`, read the pipeline, then do TODO 1, 2 and 3. |
 | 1:30 to 1:40 | Break | |
-| 1:40 to 1:50 | Pipeline Recap | Walk through "How the pipeline works" below. |
-| 1:50 to 2:10 | Capstone Polish | Teams finish their prompt, functions and guardrails. Fast teams try outbound mode. |
+| 1:40 to 1:50 | Pipeline Recap | Walk through "How the pipeline works" below and compare it with Day 2. Fast teams start outbound mode (`AGENT_MODE=outbound`). |
+| 1:50 to 2:10 | Capstone Polish | Teams finish their prompt, functions and guardrails for Demo Day. Fast teams can finish testing outbound mode. |
 | 2:10 to 2:45 | Demo Day | Each team's agent takes a live call. |
 | 2:45 to 3:00 | Feedback and Closing | Feedback form, certificates and awards. |
 
@@ -36,6 +36,7 @@ A suggested split for the 60-minute build: run the starter and make a first call
 - A PC with **64-bit Windows** (x64), Linux, or a Mac with Apple Silicon and macOS 14 or later.
 - **Python 3.12 or 3.13.** On Windows, only these two versions have ready-made (binary) packages for everything Pipecat needs, so other versions such as 3.11 or 3.14 are likely to fail to install. Intel Macs and Windows on ARM are not supported (this was checked by dependency resolution only, not by a real install).
 - **Google Chrome.**
+- **A code editor.** This guide uses VS Code. Notepad makes Python indentation mistakes likely.
 - **A headset with a microphone.** In a busy lab, speakers can cause echo, and the bot may hear itself or the next team.
 - **Keys from your trainer** for Deepgram, Google Gemini and ElevenLabs.
 
@@ -92,7 +93,7 @@ The first install downloads a lot of packages and takes several minutes. Trainer
 | `DEEPGRAM_API_KEY` | Speech-to-text key |
 | `GOOGLE_API_KEY` | Gemini key |
 | `ELEVENLABS_API_KEY` | Text-to-speech key |
-| `ELEVENLABS_VOICE_ID` | A **premade** voice id from the instructor's ElevenLabs account. Voice Library voices are refused over the API on the free plan. |
+| `ELEVENLABS_VOICE_ID` | A **premade** voice id from the instructor's ElevenLabs account. Voice Library voices are refused over the API on the free plan. The Day 2 README ("Before the day", step F) shows how to find one. |
 | `GEMINI_MODEL` | Leave it as `gemini-3.5-flash-lite`. Pipecat's own default is `gemini-3.6-flash`, but the free tier allows too few requests per day for a class. |
 | `AGENT_MODE` | `inbound` or `outbound`. Only `bot_solution.py` reads it. |
 
@@ -114,9 +115,21 @@ Never put a key in `bot.py`, never share your `.env` file, and never commit it. 
 6. The bot greets you first. Now talk to it.
 7. To stop, click **Disconnect** in Chrome, then press `Ctrl+C` in the terminal.
 
+If BGIEM has decided that students under 18 do not speak to the agents, your mentor says the test lines on your PC. You change the code and read the `Caller said` and `Bot said` lines in the terminal. Your trainer will tell you.
+
 After every change to `bot.py`, stop the bot with `Ctrl+C`, run it again, and click Connect again.
 
-Watch the terminal while you talk. Every time the LLM calls one of your Python functions, you see a line such as `check_available_slots {'date': '2026-12-01'}`.
+Watch the terminal while you talk. During a call it shows only `INFO` lines and above, and the lines from your own code contain `__main__`:
+
+- `Caller said: ...` is what Deepgram heard you say.
+- `Bot said: ...` is the bot's reply.
+- When the LLM calls one of your Python functions, you see the function's name and its inputs. For example (the time and line number will differ):
+  ```
+  2026-12-01 10:15:02.123 | INFO     | __main__:handle_check_available_slots:149 - check_available_slots {'date': '2026-12-01'}
+  ```
+  If you ask about slots and no such line appears, the LLM did not call your function.
+
+To see every step inside Pipecat as well (many lines), change `LOG_LEVEL = "INFO"` to `LOG_LEVEL = "DEBUG"` near the top of `bot.py`.
 
 ## What to say
 
@@ -160,7 +173,7 @@ Give the agent a new skill. Every function has three parts:
 | C. Registration | Connects the name to the handler and lists the tool | `TOOLS` and `register_functions()` |
 
 1. Find the TODO 2 box. Below it are parts A and B, commented out. Delete the `# ` (hash and space) at the start of each of those lines. In VS Code you can select the lines and press `Ctrl+/`.
-2. Replace each `WRITE` with your own words, and the `...` after `result =` with a call to `booking_db.cancel_booking(booking_id)`.
+2. Replace the whole text inside each pair of quotes that starts with `WRITE` with your own words. For example, `"WRITE what an id looks like"` becomes `"The booking id, for example RDS-1001."`. Then replace the `...` after `result =` with a call to `booking_db.cancel_booking(booking_id)`.
 3. Part C: add `cancel_booking_schema` to the `TOOLS` list, and add this line inside `register_functions()`:
    ```python
    llm.register_function("cancel_booking", handle_cancel_booking)
@@ -191,6 +204,8 @@ Hints:
 
 ## Extension for fast teams: outbound mode
 
+Every team builds the inbound helpdesk first. Teams that finish early start outbound mode in the Pipeline Recap (1:40 to 1:50) and can finish it in Capstone Polish (1:50 to 2:10).
+
 `bot_solution.py` has a second persona: the agent "calls" a parent to remind them about a fee. It is a simulation in the browser. A teammate plays the parent.
 
 1. In `.env`, set `AGENT_MODE=outbound` and save.
@@ -199,10 +214,12 @@ Hints:
    python bot_solution.py -t webrtc
    ```
 3. Open http://localhost:7860/client/ and click Connect.
-4. The agent speaks first. It says it is the AI assistant of Riverside Demo School and asks if you are the parent or guardian of Aarav.
+4. The agent speaks first. It says it is the AI assistant of Riverside Demo School and asks if you are the parent or guardian of Aarav. You cannot interrupt this greeting: the bot ignores what you say until it finishes, so the AI disclosure is always heard in full (the same as the Day 2 outbound agent).
 5. Try each answer: "Yes, I am his mother", "Haan, maine fees bhar di hai" (already paid), "Abhi busy hoon, baad mein call karna" (call later), "Wrong number" (wrong person), and "Can I pay by card now?".
 
-The sample fee is the Term 2 fee of ₹12,500, due on 15 December 2026, paid at the school office or through the school app. The agent never collects payment details. When the call is done, it says goodbye and calls its `end_call` function, which ends the session. To call again, reload the page and click Connect.
+The sample fee is the Term 2 fee of ₹12,500, due on 15 December 2026, paid at the school office or through the school app. The agent never collects payment details.
+
+When the call is done, the agent calls its `end_call` function with a short goodbye in your language. `end_call` speaks the goodbye and then ends the session, so the call always ends with a goodbye. The terminal shows a line such as `end_call {'reason': 'finished', 'goodbye': 'Thank you for your time. Goodbye!'}`. To call again, reload the page and click Connect. If the agent says goodbye but the session stays open, it did not call `end_call`: click Disconnect.
 
 Set `AGENT_MODE=inbound` to go back to the helpdesk. `bot_solution.py` also shows TODO 1 to 3 done, if you want to compare it with your own `bot.py`.
 
@@ -240,25 +257,45 @@ A Pipecat bot is a **pipeline**: a list of stages. Everything that moves through
 Three more ideas to know:
 
 - **The bot speaks first.** When the browser says it is ready (`on_client_ready`), the bot adds a short instruction to the context and sends an `LLMRunFrame`, so the LLM writes the greeting.
-- **Interruptions are on.** If you talk while the bot is speaking, the VAD notices, the bot stops, and it listens to you.
-- **The date is in the prompt.** `build_system_prompt` writes today's date and the next 14 days into the prompt, so the LLM can turn "kal" or "next Monday" into a date such as `2026-12-01`.
+- **Interruptions are on.** If you talk while the bot is speaking, the VAD notices, the bot stops, and it listens to you. The one exception is the outbound greeting in `bot_solution.py`, which the caller cannot interrupt.
+- **The date is in the prompt.** At the start of every session, `build_system_prompt` writes today's date and the next 14 days into the prompt, so the LLM can turn "kal" or "next Monday" into a date such as `2026-12-01`.
 
 Compare this with Day 2: ElevenLabs ran the same stages for you. Here you can see and change every one.
+
+## WebRTC connection and `--ice-servers`
+
+The bot and Chrome talk to each other over WebRTC. In this bootcamp they run **on the same PC**: you start the bot and open `http://localhost:7860/client/` in Chrome on that PC. On one PC, WebRTC needs no extra servers. Without `--ice-servers`, the bot offers only its own addresses on that PC, and that is enough.
+
+If Connect stays at `Connecting…` or shows `Retry`:
+
+1. Check that the bot and Chrome run on the same PC, and that the address is `http://localhost:7860/client/` (or the port you chose).
+2. Check that the bot is still running in the terminal and shows no error.
+3. If Windows asked whether to allow Python through the firewall, ask the trainer to allow it.
+4. Reload the page and click Connect again.
+
+**Only when Chrome runs on a different machine from the bot** (not the normal lab setup), the two may need a STUN server to find each other:
+
+```
+python bot.py -t webrtc --ice-servers stun:stun.l.google.com:19302
+```
+
+You can also put `PIPECAT_ICE_SERVERS=stun:stun.l.google.com:19302` in `.env`. If the network blocks UDP traffic completely, a TURN server is needed instead. It is given the same way, as JSON with its username and password; `python bot.py --help` shows the format. Chrome also allows the microphone only on `localhost` or on an HTTPS page, so a bot on another machine needs HTTPS too. This setup was not tested for this kit.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
 | Chrome does not ask for the microphone, or the bot never hears you | Click the microphone or settings icon at the left of Chrome's address bar and allow the microphone. Use `http://localhost:7860/client/`, not the PC's IP address: Chrome only allows the microphone on localhost or HTTPS pages. Check that the headset is the selected input in Windows sound settings. On managed school PCs, a policy can block the microphone; `chrome://policy` shows it. |
-| The terminal says the port or address is already in use | Another bot is still running. Find that terminal and press `Ctrl+C`. Or use another port: `python bot.py -t webrtc --port 7861`, then open `http://localhost:7861/client/`. |
+| The terminal says `address already in use`, or on Windows `only one usage of each socket address (protocol/network address/port) is normally permitted` (error 10048) | Another bot is still running. Find that terminal and press `Ctrl+C`. Or use another port: `python bot.py -t webrtc --port 7861`, then open `http://localhost:7861/client/`. |
 | The terminal shows `... is not set. Copy .env.example to .env` | You have no `.env` file, or a value still says `your-...-here`. See "Add your keys". |
-| Errors from Deepgram, Google or ElevenLabs that mention 401, 403, "invalid" or "API key" | A key is wrong, expired or switched off. Copy it again from your trainer with no spaces around it, save `.env`, and restart. |
-| The bot hears you (you see text in the terminal) but you hear nothing | Check the headset volume and that the Chrome tab is not muted. Check `ELEVENLABS_VOICE_ID`: it must be a premade voice id. Ask the trainer if the ElevenLabs account has credits left. |
+| Errors from Deepgram, Google or ElevenLabs that mention 401, 403, "invalid" or "API key" | A key is wrong, expired or switched off. Copy it again from your trainer with no spaces around it, save `.env`, and restart. If the message mentions a **proxy** (for example `proxy rejected connection: HTTP 403`), the key is not the problem: the school network is blocking the service. Ask the lab admin to allow `api.deepgram.com`, `api.elevenlabs.io` and `generativelanguage.googleapis.com`. |
+| The bot hears you (the terminal shows `Caller said:` lines) but you hear nothing | Check the headset volume and that the Chrome tab is not muted. Check `ELEVENLABS_VOICE_ID`: it must be a premade voice id. Ask the trainer if the ElevenLabs account has credits left. |
 | Errors with 429 or "RESOURCE_EXHAUSTED" from Gemini | The Gemini free tier has low limits, shared by everyone using the same project. Wait a minute and try again. Keep `GEMINI_MODEL=gemini-3.5-flash-lite`. For a full class, the trainer should turn on billing for the Google project. |
-| Connect stays at `Connecting…` or shows `Retry` | WebRTC could not connect. If Windows asks whether to allow Python through the firewall, the trainer can allow it. If a security tool or the school network blocks WebRTC traffic, add a STUN server: `python bot.py -t webrtc --ice-servers stun:stun.l.google.com:19302`, or set `PIPECAT_ICE_SERVERS` in `.env`. If the network blocks UDP completely, the trainer needs a TURN server, given the same way. |
+| Connect stays at `Connecting…` or shows `Retry` | WebRTC could not connect. Run the bot and Chrome on the same PC and use `http://localhost:7860/client/`. See "WebRTC connection and `--ice-servers`" above for the other steps. |
+| `ImportError: DLL load failed while importing onnxruntime_pybind11_state` (or another `DLL load failed` message that names onnxruntime) when the bot starts on Windows | Silero VAD uses onnxruntime, which needs the Microsoft Visual C++ Redistributable. Install the latest one for x64 from Microsoft's website, open a new Command Prompt, and try again. This is the usual fix, but it was not tested on lab PCs. |
 | `.venv\Scripts\activate` says running scripts is disabled | You are in PowerShell. Use Command Prompt (`cmd`) instead, or run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and try again. |
 | `pip install` fails while building a package | Check `python --version` inside the venv. It must be 3.12 or 3.13, 64-bit. Delete the `.venv` folder and create it again with `py -3.12`. |
-| The bot gives a wrong date for "kal" | Restart the bot: the date is written into the prompt when a session starts. Check the PC's clock. |
+| The bot gives a wrong date for "kal" | Click Disconnect and then Connect again (or restart the bot): the date is written into the prompt at the start of every session. If it is still wrong, check the PC's date, time and time zone. |
 | The bot books, but you want to start again | Stop the bot and delete `bookings.db`. It is created again, with fresh slots, the next time it is needed. To see all bookings, run `python booking_db.py`. |
 
 ## Optional: an India-based alternative (Sarvam)
@@ -285,6 +322,7 @@ Pipecat 1.17 also includes speech services from **Sarvam AI**, an Indian company
        settings=SarvamTTSService.Settings(model="bulbul:v3", voice="shubh", language=Language.HI),
    )
    ```
+4. The speaker `shubh` is only an example. Check its gender in Sarvam's list of voices. If it is a male voice, change "Your voice is female" in the prompt, and the Hindi example to "main book kar sakta hoon".
 
 These class names and settings were checked against the installed Pipecat 1.17.0 source (the services build with no warnings). A live call with Sarvam has not been tested. `SarvamSTTService` also takes `mode="codemix"` for Hinglish; whether that mode works over the streaming connection is not confirmed. Sources disagree on Sarvam's age terms and free credit, so check its terms before you use it.
 
@@ -304,8 +342,8 @@ python -m pytest
 | Test file | What it checks |
 |---|---|
 | `tests/test_booking_db.py` | Slot seeding for 14 days, Saturday and Sunday rules, booking, double booking, cancelling, and date, time, type and name checks |
-| `tests/test_functions.py` | Each function handler of `bot.py` and `bot_solution.py`, called the way Pipecat calls it, and the exact result the LLM receives |
-| `tests/test_pipeline_build.py` | The full pipeline for `bot.py` and both `bot_solution.py` modes, built offline: stage order, models, tools, prompt, greeting, and no deprecation warnings |
+| `tests/test_functions.py` | Each function handler of `bot.py` and `bot_solution.py`, called the way Pipecat calls it, and the exact result the LLM receives; `end_call` always speaks a goodbye before it ends the session |
+| `tests/test_pipeline_build.py` | The full pipeline for `bot.py` and both `bot_solution.py` modes, built offline: stage order, models, tools, prompt, greeting (not interruptible in outbound mode), the `INFO` log level and the `Caller said` / `Bot said` lines, and no deprecation warnings |
 | `tests/test_runner_smoke.py` | Starts `python bot.py -t webrtc` (and `bot_solution.py`) on a free port, checks `/` redirects to `/client/`, the page loads, and `/start` returns a session id, then stops it |
 
 The runner smoke test is marked `slow`. To skip it:

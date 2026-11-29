@@ -13,6 +13,7 @@ Riverside Demo School, the student and the fee are fictional, for practice.
 """
 
 import os
+import sys
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
@@ -23,7 +24,12 @@ from loguru import logger
 from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import EndWorkerFrame, FunctionCallResultProperties, LLMRunFrame
+from pipecat.frames.frames import (
+    EndWorkerFrame,
+    FunctionCallResultProperties,
+    LLMRunFrame,
+    TTSSpeakFrame,
+)
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -38,6 +44,7 @@ from pipecat.services.elevenlabs.tts import ElevenLabsTTSService
 from pipecat.services.google.llm import GoogleLLMService
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.turns.user_mute import MuteUntilFirstBotCompleteUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
 import booking_db
@@ -45,6 +52,7 @@ import booking_db
 load_dotenv(Path(__file__).with_name(".env"), override=True)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+LOG_LEVEL = "INFO"  # "DEBUG" shows every step inside Pipecat too (many lines)
 REQUIRED_SETTINGS = (
     "DEEPGRAM_API_KEY",
     "GOOGLE_API_KEY",
@@ -59,7 +67,7 @@ STUDENT_NAME = "Aarav"  # fictional student for the fee-reminder call
 # Prompt parts shared by both personas
 # =============================================================================
 def today_section(today: date) -> str:
-    next_days = ", ".join(f"{day:%a} {day.isoformat()}" for day in booking_db.bookable_dates())
+    next_days = ", ".join(f"{day:%a} {day.isoformat()}" for day in booking_db.bookable_dates(today))
     return f"""
 # Today
 Today is {booking_db.describe_date(today)} ({today.isoformat()}), India time.
@@ -173,12 +181,14 @@ person and asked if they are the parent or guardian. Be polite, brief and never 
    asks for card numbers, UPI PINs or OTPs on a call.
 6. Other questions (discounts, late fees, extensions): say you do not have that
    information and give the office phone number and office hours.
-7. To finish, say a short goodbye and call end_call in the same reply.
+7. To finish, call end_call. Put a short goodbye in the caller's language in its goodbye
+   input, for example "Thank you for your time. Goodbye!". end_call speaks the goodbye and
+   then hangs up, so do not say goodbye in your reply as well.
 
 # Rules
 - Share the fee details only after the person says they are the parent or guardian.
 - Never promise a discount or change the due date. Talk only about this fee reminder.
-- If the person is upset, stay calm, apologise, say goodbye and call end_call.
+- If the person is upset, stay calm, apologise and finish the call (step 7).
 {SAFETY_RULES}{SPOKEN_STYLE}
 Say the amount as "twelve thousand five hundred rupees" in English and
 "बारह हज़ार पाँच सौ रुपये" in Hindi, and the date as "15 दिसंबर 2026" in Hindi.
@@ -228,16 +238,21 @@ cancel_booking_schema = FunctionSchema(
 
 end_call_schema = FunctionSchema(
     name="end_call",
-    description="Hang up the call. Use it only after you have said goodbye.",
+    description="Say goodbye and hang up. Use it when the call is finished.",
     properties={
         "reason": {
             "type": "string",
             "enum": ["finished", "call later", "wrong person", "caller upset"],
             "description": "Why the call is ending.",
         },
+        "goodbye": {
+            "type": "string",
+            "description": "One short goodbye sentence in the caller's language.",
+        },
     },
-    required=["reason"],
+    required=["reason", "goodbye"],
 )
+FALLBACK_GOODBYE = "Thank you for your time. Goodbye!"
 
 
 async def handle_check_available_slots(params: FunctionCallParams):
@@ -275,12 +290,15 @@ async def handle_cancel_booking(params: FunctionCallParams):
 
 async def handle_end_call(params: FunctionCallParams):
     logger.info(f"end_call {dict(params.arguments)}")
-    # run_llm=False: the goodbye has been said, so the LLM must not reply again.
+    goodbye = str(params.arguments.get("goodbye") or "").strip() or FALLBACK_GOODBYE
+    # run_llm=False: the call is over, so the LLM must not reply again.
     await params.result_callback(
         {"status": "call ended"}, properties=FunctionCallResultProperties(run_llm=False)
     )
-    # EndWorkerFrame travels down the pipeline behind the goodbye audio, so the bot
-    # finishes speaking before the session closes.
+    # Speak the goodbye, then end. Both frames go down the pipeline in this order, so
+    # the session closes only after the goodbye has been played. The goodbye is always
+    # spoken here, even if the LLM sent no text before calling end_call.
+    await params.llm.push_frame(TTSSpeakFrame(goodbye))
     await params.llm.push_frame(EndWorkerFrame())
 
 
@@ -295,6 +313,7 @@ class Persona:
     first_message: str
     build_prompt: Callable[[date], str]
     functions: list[tuple[FunctionSchema, FunctionHandler]]
+    greeting_heard_in_full: bool = False  # True: the caller cannot talk over the greeting
 
 
 PERSONAS = {
@@ -311,6 +330,7 @@ PERSONAS = {
         first_message=OUTBOUND_FIRST_MESSAGE,
         build_prompt=outbound_prompt,
         functions=[(end_call_schema, handle_end_call)],
+        greeting_heard_in_full=True,  # the greeting has the AI disclosure, as on Day 2
     ),
 }
 
@@ -357,8 +377,12 @@ def build_pipeline(transport: BaseTransport, persona: Persona):
     stt, llm, tts = build_services(persona)
     tools = ToolsSchema(standard_tools=[schema for schema, _ in persona.functions])
     context = LLMContext(tools=tools)
+    user_params = LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())
+    if persona.greeting_heard_in_full:
+        # Ignore the caller until the bot has finished its first message.
+        user_params.user_mute_strategies = [MuteUntilFirstBotCompleteUserMuteStrategy()]
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context, user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())
+        context, user_params=user_params
     )
     pipeline = Pipeline(
         [
@@ -371,6 +395,17 @@ def build_pipeline(transport: BaseTransport, persona: Persona):
             assistant_aggregator,  # 7. what the bot said joins the context
         ]
     )
+
+    # Print each turn in the terminal, so you can see what the bot heard and said.
+    @user_aggregator.event_handler("on_user_turn_message_added")
+    async def on_user_turn_message_added(aggregator, message):
+        logger.info(f"Caller said: {message.content}")
+
+    @assistant_aggregator.event_handler("on_assistant_turn_stopped")
+    async def on_assistant_turn_stopped(aggregator, message):
+        if message.content:
+            logger.info(f"Bot said: {message.content}")
+
     return pipeline, context
 
 
@@ -411,6 +446,8 @@ TRANSPORT_PARAMS = {
 
 async def bot(runner_args: RunnerArguments):
     """The Pipecat dev runner calls this once for every new browser session."""
+    logger.remove()  # the runner prints DEBUG lines; show only LOG_LEVEL and above
+    logger.add(sys.stderr, level=LOG_LEVEL)
     transport = await create_transport(runner_args, TRANSPORT_PARAMS)
     await run_bot(transport, runner_args)
 

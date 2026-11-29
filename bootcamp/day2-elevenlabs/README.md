@@ -64,7 +64,7 @@ Two recent renames (23 Nov 2026, labels may differ): the setting "Enable chat mo
 ElevenLabs' Terms of Service and Prohibited Use Policy say that users must be 18 or older, and that apps aimed at under-18s need ElevenLabs' written approval. The "ElevenLabs for Students" offer covers only university students aged 18 or over in a few countries, not India.
 
 1. **Default: trainer-operated or mentor-operated.** An adult operator signs in to the BGIEM workspace and does all the clicking. Students design everything and tell the operator what to change. No student creates an account.
-2. **Students aged 18 or over** may use their own free ElevenLabs account and be their own operator:
+2. **Students aged 18 or over** may use their own free ElevenLabs account and be their own operator, but only if the school agrees in writing. Section 8 of the proposal tells the school that no student creates an account on any AI service, so this option departs from it:
    - They upload the four knowledge-base files to their own workspace, as in step E. The trainer's upload is only in the BGIEM workspace.
    - The free plan has only about 15 agent minutes a month. A team uses about 30 minutes on Day 2 (step C), so 15 minutes cover only about half the day. Keep tests short.
    - They do not connect the BGIEM demo calendar (its password stays with the trainer).
@@ -143,7 +143,13 @@ The other documented way to book is the native **Cal.com** integration. It needs
 3. Make a test booking and check it on the demo calendar.
 4. Open the talk-to link on a lab PC and make a call.
 5. Play the Hindi first message and choose a voice that sounds clear in Hindi.
-6. Keep this agent as a backup for any team whose agent breaks on the day.
+6. Note a voice ID for Day 3 (`ELEVENLABS_VOICE_ID` in the Day 3 `.env`). It must be a **premade** voice: Voice Library voices are refused over the API on the free plan. The voice from step 5 is fine if it is premade.
+   1. Open **Voices** (label may differ). Premade voices may be marked **Default** or **Premade** (label may differ).
+   2. Open the voice and copy its voice ID (label may differ). Write it in your printed copy.
+   3. Or list the voices with the API: `GET https://api.elevenlabs.io/v1/voices` with your key in the `xi-api-key` header. Premade voices have `"category": "premade"`.
+   4. When you install Day 3 on the trainer laptop, put the ID in `.env`, run `python bot_solution.py -t webrtc`, connect, and check that you hear the greeting.
+7. Check that the talk-to link reaches branch B. Do Session 10, step 1, on this agent, so the split is 50/50. Make four calls through the talk-to link, then look in **Call history** or **See analytics** (labels may differ). If every call went to Main, the link may be pinned to one branch (check in your dashboard). Find how to unpin it and write the steps in your printed copy.
+8. Keep this agent as a backup for any team whose agent breaks on the day.
 
 ### G. Check the lab
 
@@ -440,7 +446,7 @@ Tools and branches: a tool's definition is shared, so if you edit a tool, the ch
    2. Bring branch B up to date: rebase B onto Main (label may differ; check in your dashboard). B then has every change from Sessions 7 to 10 and still has its one change.
    3. If you cannot find a rebase option, or the dashboard reports a conflict: create a new branch from Main, make the one change again, and use that branch as B. Leave the old branch at 0%.
    4. Open branch B and check that it has the calendar tools, the Security-tab guardrails and the Analysis items. If one is missing, add it to B and save.
-   5. Click **Edit traffic split** and set Main 50% and B 50%. The two must add up to 100%. (For real users, the docs suggest starting a new branch at 5 to 10%. In class, 50/50 gives both branches enough calls.) The talk-to link follows the traffic split, so calls from other teams reach both branches.
+   5. Click **Edit traffic split** and set Main 50% and B 50%. The two must add up to 100%. (For real users, the docs suggest starting a new branch at 5 to 10%. In class, 50/50 gives both branches enough calls.) The talk-to link should follow the traffic split (check in your dashboard), so calls from other teams reach both branches. If the first calls all show Main in Call history, check that the link is not pinned to a branch (label may differ; see step F).
 2. **Students (1 min):** write your agent's talk-to link on a slip of paper:
    `https://elevenlabs.io/app/talk-to?agent_id=<agent-id>`
    Outbound agents add their test values, as shown in their agent file.
@@ -501,6 +507,7 @@ Tests do not need a microphone, so they also help when a PC's microphone fails.
 | The call ends suddenly | Read Call history: a guardrail may have ended it (Manipulation ends calls), or the maximum duration was reached. |
 | A team's edits seem lost | With versioning on, drafts are kept per user and per branch. Check you are on the right branch, and save. |
 | Calls to branch B cannot book, or B ignores a guardrail | B was not brought up to date with Main. Follow Session 10, step 1, then test B again. |
+| Every Live Testing call goes to Main, so the A/B table stays empty | Check that the split is 50/50 and saved. Check that the talk-to link is not pinned to a branch (label may differ; check in your dashboard). The trainer's notes from step F say how to unpin it. |
 | "Enable chat mode" cannot be found | It was renamed **Text only** on 23 Nov 2026. |
 | The workspace runs out of minutes or concurrent calls | Shorten calls, run Live Testing in two waves, or switch to the trainer's reference agent. |
 
