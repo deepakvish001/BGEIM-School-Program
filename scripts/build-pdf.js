@@ -47,6 +47,13 @@ const DOCS = [
     subject: 'Proposal for a three-day hands-on AI voice agent bootcamp for school students',
     keywords: ['BGIEM', 'Code the Voice', 'AI voice agent', 'bootcamp', 'proposal'],
   },
+  {
+    src: 'ctv-trainer-guide.html',
+    out: 'BGIEM_Code_the_Voice_Trainer_Guide.pdf',
+    title: 'Code the Voice - Trainer Guide',
+    subject: 'How to run the 3-day AI voice agent bootcamp: setup, run-sheets, accounts and troubleshooting',
+    keywords: ['BGIEM', 'Code the Voice', 'trainer guide', 'bootcamp'],
+  },
 ];
 
 (async () => {

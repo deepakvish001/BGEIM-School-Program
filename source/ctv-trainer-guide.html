@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code the Voice – Trainer Guide | BGIEM</title>
+<style>
+  @font-face { font-family: "Source Serif 4"; font-weight: 400; font-style: normal; src: url("../assets/fonts/source-serif-4-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Source Serif 4"; font-weight: 400; font-style: italic; src: url("../assets/fonts/source-serif-4-latin-400-italic.woff2") format("woff2"); }
+  @font-face { font-family: "Source Serif 4"; font-weight: 600; font-style: normal; src: url("../assets/fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Source Serif 4"; font-weight: 700; font-style: normal; src: url("../assets/fonts/source-serif-4-latin-700-normal.woff2") format("woff2"); }
+
+  :root {
+    --ink: #1A1A1A;
+    --muted: #555555;
+    --rule: #9A9A9A;
+    --light: #F3F3F3;
+    --tint: #FCEEEE;
+    --red: #E31E24; /* from the BGIEM logo */
+    --red-dark: #B5161C;
+  }
+
+  @page {
+    size: A4;
+    margin: 22mm 20mm 20mm 20mm;
+    @top-left {
+      content: "Baderia Global Institute of Engineering & Management, Jabalpur";
+      font: italic 8.5pt "Source Serif 4", serif; color: var(--muted);
+      vertical-align: bottom; padding-bottom: 4mm;
+    }
+    @top-right {
+      content: "Code the Voice: Trainer Guide";
+      font: italic 8.5pt "Source Serif 4", serif; color: var(--muted);
+      vertical-align: bottom; padding-bottom: 4mm;
+    }
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font: 8.5pt "Source Serif 4", serif; color: var(--muted);
+      vertical-align: top; padding-top: 6mm;
+    }
+  }
+  @page :first {
+    margin-top: 16mm;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+    font-size: 10.8pt; line-height: 1.5;
+    text-align: justify; hyphens: none;
+  }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 2.4mm; padding-left: 6mm; }
+  li { margin-bottom: 0.8mm; }
+  b, strong { font-weight: 600; }
+  .small { font-size: 9.6pt; color: var(--muted); }
+  .keep { break-inside: avoid; }
+  .page-break { break-before: page; }
+
+  /* Blanks to be filled in by hand */
+  .fill { display: inline-block; border-bottom: 0.3mm solid var(--ink); height: 1.1em; vertical-align: baseline; }
+  .fill.short { width: 14mm; }
+  .fill.mid { width: 42mm; }
+  .fill.long { width: 95mm; }
+  .fill.line { width: 100%; }
+
+  /* Letterhead */
+  .letterhead { display: flex; align-items: center; gap: 6mm; padding-bottom: 4mm; }
+  .letterhead img { height: 24mm; display: block; }
+  .letterhead .inst { font-size: 16pt; font-weight: 700; line-height: 1.2; text-align: left; }
+  .letterhead .addr { font-size: 10pt; color: var(--muted); margin-top: 1mm; text-align: left; }
+  .double-rule { border-top: 0.6mm solid var(--ink); border-bottom: 0.25mm solid var(--ink); height: 1.4mm; margin-bottom: 6mm; }
+
+  /* Covering letter */
+  .letter { font-size: 10.9pt; line-height: 1.52; }
+  .dateline { text-align: right; margin-bottom: 5mm; }
+  .to { text-align: left; margin-bottom: 5mm; line-height: 1.9; }
+  .to .fill.line { width: 80mm; display: block; }
+  .subject { font-weight: 600; margin-bottom: 5mm; text-align: left; }
+  .letter p { margin-bottom: 3mm; }
+  .sign { margin-top: 5mm; text-align: left; }
+  .sign .space { height: 13mm; }
+  .encl { margin-top: 6mm; font-size: 10pt; text-align: left; }
+
+  /* Proposal hero */
+  .hero { text-align: center; padding: 2mm 0 4mm; border-bottom: 0.3mm solid var(--ink); margin-bottom: 4mm; }
+  .hero .kicker { font-size: 10pt; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); }
+  .hero h1 { font-size: 34pt; font-weight: 700; letter-spacing: 0.04em; margin: 1.5mm 0 0; line-height: 1.1; }
+  .hero h1 span { color: var(--red); }
+  .hero .sub { font-size: 13pt; font-weight: 600; margin-top: 1mm; }
+  .hero .tag { font-size: 12pt; font-style: italic; color: var(--red-dark); margin-top: 1.5mm; }
+
+  .pitch { background: var(--light); border-left: 1.4mm solid var(--red); padding: 2.6mm 4.5mm; margin: 0 0 3.5mm; font-size: 10.6pt; line-height: 1.5; }
+  .pitch p:last-child { margin-bottom: 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 2mm; }
+  .stats div { border: 0.3mm solid var(--rule); border-top: 1mm solid var(--red); padding: 1.6mm 2mm 1.2mm; text-align: center; }
+  .stats b { display: block; font-size: 17pt; line-height: 1.1; }
+  .stats span { font-size: 9pt; color: var(--muted); }
+
+  /* Architecture strip */
+  .arch { display: flex; align-items: stretch; gap: 0; margin: 2mm 0 2mm; break-inside: avoid; }
+  .arch .node { flex: 1; border: 0.3mm solid var(--ink); padding: 2.2mm 2mm; text-align: center; background: #fff; }
+  .arch .node b { display: block; font-size: 11pt; letter-spacing: 0.08em; color: var(--red-dark); }
+  .arch .node span { font-size: 8.8pt; line-height: 1.3; display: block; margin-top: 0.6mm; }
+  .arch .arrow { width: 7mm; display: flex; align-items: center; justify-content: center; }
+  .arch-note { font-size: 9.4pt; color: var(--muted); text-align: center; margin-bottom: 3mm; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 3.5mm; text-align: left; }
+  td, th { border: 0.25mm solid var(--rule); padding: 1.5mm 2.4mm; vertical-align: top; font-size: 10pt; line-height: 1.4; }
+  th { background: var(--light); font-weight: 600; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  table.kv td:first-child { width: 40mm; font-weight: 600; background: var(--light); }
+  td.time { white-space: nowrap; font-weight: 600; width: 25mm; }
+  td.sess { font-weight: 600; width: 38mm; }
+  tr.break td { background: var(--light); font-style: italic; }
+  td.c { text-align: center; }
+
+  h2 {
+    font-size: 12.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    margin: 5.5mm 0 2.6mm; padding-bottom: 1mm; border-bottom: 0.3mm solid var(--ink);
+    break-after: avoid; text-align: left;
+  }
+
+  /* Day blocks */
+  .day { margin-bottom: 4.5mm; break-inside: avoid; }
+  .day .bar { display: flex; align-items: stretch; break-after: avoid; }
+  .day .num { background: var(--red); color: #fff; font-weight: 700; font-size: 10pt; letter-spacing: 0.12em; text-transform: uppercase; padding: 2mm 3.5mm; display: flex; align-items: center; white-space: nowrap; }
+  .day .head { flex: 1; background: var(--light); padding: 1.4mm 3.5mm; text-align: left; }
+  .day .head b { font-size: 12pt; display: block; }
+  .day .head span { font-size: 9.6pt; font-style: italic; color: var(--muted); }
+  .day table { margin-bottom: 0; }
+  .day td, .day th { font-size: 9.6pt; padding: 1.3mm 2.2mm; }
+  .day td.sess { width: 34mm; }
+  .day .out { border: 0.25mm solid var(--rule); border-top: none; background: var(--tint); padding: 1.6mm 2.6mm; font-size: 10pt; text-align: left; }
+  .day .out b { color: var(--red-dark); }
+
+  .signoff { display: flex; justify-content: space-between; margin-top: 18mm; break-inside: avoid; text-align: left; }
+  .signoff div { width: 74mm; border-top: 0.3mm solid var(--ink); padding-top: 1.6mm; font-size: 10.2pt; }
+  .signoff .role { font-style: italic; color: var(--muted); display: block; }
+
+  /* Timing tables */
+  td.mins { width: 15mm; text-align: center; white-space: nowrap; }
+  th.mins { text-align: center; }
+  tr.total td { background: var(--light); font-weight: 700; }
+  td.mod { width: 17mm; text-align: center; font-weight: 600; }
+  .tag-m { display: inline-block; font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; color: var(--red-dark); border: 0.25mm solid var(--red-dark); padding: 0 1.2mm; margin-left: 1mm; vertical-align: 1px; }
+</style>
+
+<style>
+  code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.8pt; background: #F3F3F3; padding: 0 1mm; border-radius: 0.6mm; }
+  table.run td.sess { width: 34mm; }
+  table.run td, table.run th { font-size: 9.6pt; padding: 1.3mm 2.2mm; }
+  .hero h1 { font-size: 30pt; }
+  .pitch p { margin-bottom: 2mm; }
+</style>
+
+</head>
+<body>
+
+<div class="letterhead">
+  <img src="../assets/bgiem-logo.png" alt="BGIEM logo">
+  <div>
+    <div class="inst">Baderia Global Institute of Engineering &amp; Management</div>
+    <div class="addr">Global Square, Patan Bypass, Raigwan, Jabalpur (M.P.)</div>
+    <div class="addr">For BGIEM trainers and mentors only</div>
+  </div>
+</div>
+<div class="double-rule"></div>
+
+<div class="hero">
+  <div class="kicker">Trainer Guide</div>
+  <h1>CODE THE <span>VOICE</span></h1>
+  <div class="sub">How to run the 3-Day AI Voice Agent Bootcamp</div>
+  <div class="tag">Setup, run-sheets, accounts, troubleshooting and backup plans</div>
+</div>
+
+<h2>1. The Kit at a Glance</h2>
+<table class="kv">
+  <tr><td>Day 1</td><td><code>bootcamp/day1-voice-loop</code>: a browser voice loop (listen, think, speak) with a student starter, a solution and tests</td></tr>
+  <tr><td>Day 2</td><td><code>bootcamp/day2-elevenlabs</code>: the click-by-click ElevenLabs guide, six ready agent designs, knowledge-base files, workflow designs, guardrails checklist and testing scorecard</td></tr>
+  <tr><td>Day 3</td><td><code>bootcamp/day3-pipecat</code>: a Python voice agent built with Pipecat, with a student starter (<code>bot.py</code>), a solution (<code>bot_solution.py</code>), a booking database and tests</td></tr>
+  <tr><td>Handouts</td><td>Student Handbook (PDF), live-testing scorecard, feedback form questions (<code>bootcamp/feedback-form.md</code>)</td></tr>
+  <tr><td>Team</td><td>One lead trainer, one co-trainer, and one student mentor for every three or four teams</td></tr>
+  <tr><td>Sample data</td><td>Riverside Demo School, CareWell Demo Clinic and Demo Institute of Technology are fictional. Never replace them with real institutions or real people’s details.</td></tr>
+</table>
+
+<h2>2. Decision Needed Before Booking a School</h2>
+<div class="pitch">
+  <p><b>Age terms of the AI services.</b> ElevenLabs, Deepgram and the Gemini API all require their users to be 18 or older. Gemini’s API terms also restrict apps that are directed at, or likely to be used by, people under 18. ElevenLabs does not allow services aimed at minors without its written approval. Most Class 11 and 12 students are under 18.</p>
+  <p>The Institute must choose one of the options below, in writing, before the bootcamp is confirmed with a school.</p>
+</div>
+<table>
+  <thead><tr><th style="width:9mm">#</th><th style="width:48mm">Option</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td class="c">A</td><td><b>Trainer-operated accounts</b> (default in this kit)</td><td>All accounts and keys belong to BGIEM and are operated by trainers and mentors. Students design the prompts, flows and code; a trainer or mentor runs anything that talks to the paid services. This lowers the risk but does not by itself settle the terms, so take legal advice.</td></tr>
+    <tr><td class="c">B</td><td><b>Written approval</b></td><td>Write to ElevenLabs, Google and Deepgram describing the bootcamp and ask for written confirmation. This is the cleanest route if the bootcamp will run in many schools.</td></tr>
+    <tr><td class="c">C</td><td><b>Students aged 18 and over only</b></td><td>Run the fully hands-on version for students who are 18 or older (for example, college students). Younger students follow option A.</td></tr>
+    <tr><td class="c">D</td><td><b>India-based provider</b></td><td>The Day 3 README shows how to switch speech-to-text and text-to-speech to Sarvam. Check Sarvam’s current terms for minors before relying on this.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Accounts and Keys</h2>
+<p>All accounts are owned by BGIEM. Use a separate Google account created for the bootcamp, never a personal one.</p>
+<table>
+  <thead><tr><th style="width:34mm">Service</th><th>Used for</th><th style="width:62mm">Set up</th></tr></thead>
+  <tbody>
+    <tr><td><b>ElevenLabs</b></td><td>Day 2 agents; Day 3 text-to-speech</td><td>A paid plan with enough agent minutes for all teams (estimate 450 minutes per school batch; check current plans). Note one premade voice id for Day 3.</td></tr>
+    <tr><td><b>Deepgram</b></td><td>Day 3 speech-to-text</td><td>Create an API key. New accounts get starting credit; check the current amount.</td></tr>
+    <tr><td><b>Google AI Studio</b></td><td>Day 3 language model (Gemini)</td><td>Create a project and an API key, and switch on billing. The free tier’s daily request limits are too low for a full class.</td></tr>
+    <tr><td><b>Demo Google account</b></td><td>Day 2 calendar bookings</td><td>A calendar named “Riverside Demo School – Bookings” with no real events.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Create keys a few days before the bootcamp, give them usage limits where the service allows it, and delete them after the last day.</li>
+  <li>Keys go only into the <code>.env</code> file on lab computers that trainers set up. They are never written on the board, shared in chat groups or committed to Git.</li>
+  <li>Check every price, free credit and limit on the provider’s own pricing page in the week of the bootcamp; these change often.</li>
+</ul>
+
+<h2>4. Preparation Checklist</h2>
+<table>
+  <thead><tr><th style="width:30mm">When</th><th>Task</th><th style="width:8mm">✓</th></tr></thead>
+  <tbody>
+    <tr><td><b>14 days before</b></td><td>Option from Section 2 decided in writing. Accounts and billing ready (Section 3). Dates, class range and batch size confirmed with the school.</td><td></td></tr>
+    <tr><td><b>7 days before</b></td><td>Send the school’s IT team the list of websites to allow: elevenlabs.io and api.elevenlabs.io, api.deepgram.com, generativelanguage.googleapis.com, geocoding-api.open-meteo.com, api.open-meteo.com, pypi.org and files.pythonhosted.org (for setup), and Google’s speech service used by Chrome. Ask for Python 3.12 or 3.13 (64-bit) and Google Chrome on every lab computer.</td><td></td></tr>
+    <tr><td><b>3 days before</b></td><td>Lab visit. On two computers: open the Day 1 solution and test the microphone in English and Hindi; install the Day 3 requirements and run <code>python bot.py -t webrtc</code>; talk to the bot through a headset. Check that a Hindi voice is listed in Chrome.</td><td></td></tr>
+    <tr><td><b>1 day before</b></td><td>Student list received; teams of 2 or 3 formed. Print the Student Handbook, scorecards and team name cards. Create one ElevenLabs agent per team from the templates. Charge the backup laptop and phone hotspot.</td><td></td></tr>
+    <tr><td><b>Each day</b></td><td>Arrive 60 minutes early. Log in on every computer, open Chrome, allow the microphone for <code>localhost</code>, plug in headsets, and run the day’s starter once.</td><td></td></tr>
+  </tbody>
+</table>
+
+<!-- ===================== Run-sheets ===================== -->
+<h2>5. Day 1 Run-sheet: Understand the Voice AI World</h2>
+<table class="run">
+  <thead><tr><th>Time</th><th class="mins">Min.</th><th>Session</th><th>Trainer notes</th></tr></thead>
+  <tbody>
+    <tr><td class="time">0:00 – 0:15</td><td class="mins">15</td><td class="sess">Kick-off and Roadmap</td><td>Open with the finished Day 3 agent taking a live call on the projector (run <code>bot_solution.py</code> on the trainer laptop). Then show the three-day roadmap.</td></tr>
+    <tr><td class="time">0:15 – 0:35</td><td class="mins">20</td><td class="sess">Use Cases and ROI</td><td>Banking, hospitals, recruitment, logistics. Ask each team to list three calls in daily life an agent could handle.</td></tr>
+    <tr><td class="time">0:35 – 0:45</td><td class="mins">10</td><td class="sess">Why Voice AI Skills Matter</td><td>Roles that build and run voice agents; what students can try next.</td></tr>
+    <tr><td class="time">0:45 – 1:00</td><td class="mins">15</td><td class="sess">Inbound and Outbound</td><td>Form teams. Every team builds an inbound agent; outbound is the bonus for fast teams. Teams pick a use case card.</td></tr>
+    <tr class="break"><td class="time">1:00 – 1:10</td><td class="mins">10</td><td colspan="2">Break. Mentors check headsets and microphone permission on every computer.</td></tr>
+    <tr><td class="time">1:10 – 2:10</td><td class="mins">60</td><td class="sess">Cascade Architecture + Mini-lab</td><td>20 minutes on the board: listen → think → act → speak, voice activity detection, turn-taking, interruptions. 40 minutes of mini-lab with <code>day1-voice-loop/starter</code>: serve it with <code>python -m http.server 8000</code>, open <code>http://localhost:8000</code>, complete TODO 1 to 3.</td></tr>
+    <tr><td class="time">2:10 – 2:30</td><td class="mins">20</td><td class="sess">Speech-to-Speech</td><td>Demonstrate a speech-to-speech assistant on the trainer’s phone and compare it with the cascade on delay, emotion and tool use.</td></tr>
+    <tr><td class="time">2:30 – 2:50</td><td class="mins">20</td><td class="sess">Build Paths and Challenges</td><td>No-code versus code. Show a real problem live: talk over the Day 1 agent, add background noise, wait in silence.</td></tr>
+    <tr><td class="time">2:50 – 3:00</td><td class="mins">10</td><td class="sess">Wrap-up</td><td>Quick quiz (Section 8). Teams confirm their use case for Day 2.</td></tr>
+    <tr class="total"><td>Day 1 total</td><td class="mins">180</td><td colspan="2">Checkpoint: every team’s Day 1 page listens and replies.</td></tr>
+  </tbody>
+</table>
+
+<h2>6. Day 2 Run-sheet: Build It Without Code</h2>
+<table class="run">
+  <thead><tr><th>Time</th><th class="mins">Min.</th><th>Session</th><th>Trainer notes</th></tr></thead>
+  <tbody>
+    <tr><td class="time">0:00 – 0:10</td><td class="mins">10</td><td class="sess">Recap</td><td>Recap of the cascade. Each team states its use case.</td></tr>
+    <tr><td class="time">0:10 – 0:30</td><td class="mins">20</td><td class="sess">Getting Started</td><td>Tour of ElevenAgents. Open the team’s agent (prepared the day before) and make a first test call.</td></tr>
+    <tr><td class="time">0:30 – 1:15</td><td class="mins">45</td><td class="sess">Prompt, Voice and LLM</td><td>Teams write their system prompt on the worksheet using the agent file in <code>day2-elevenlabs/agents</code> as a model; the operator enters it. Choose the voice, language model, first message and Hindi.</td></tr>
+    <tr class="break"><td class="time">1:15 – 1:25</td><td class="mins">10</td><td colspan="2">Break</td></tr>
+    <tr><td class="time">1:25 – 1:50</td><td class="mins">25</td><td class="sess">Workflows and Sub-Agents</td><td>Start with the two-node design in <code>workflow-designs.md</code>; fast teams add the booking sub-agent.</td></tr>
+    <tr><td class="time">1:50 – 2:05</td><td class="mins">15</td><td class="sess">A/B Testing and Knowledge Base</td><td>Upload the matching file from <code>knowledge-base/</code>. Create a branch with one prompt change and split traffic.</td></tr>
+    <tr><td class="time">2:05 – 2:25</td><td class="mins">20</td><td class="sess">Calendar and System Tools</td><td>Connect the demo Google calendar. Switch on <code>end_call</code> and <code>language_detection</code>. Book a test slot and show it in the calendar.</td></tr>
+    <tr><td class="time">2:25 – 2:35</td><td class="mins">10</td><td class="sess">Guardrails</td><td>Switch on the Security-tab guardrails and run five lines from the Guardrail Challenge.</td></tr>
+    <tr><td class="time">2:35 – 2:45</td><td class="mins">10</td><td class="sess">Advanced Settings</td><td>Turn-taking, interruptions and silence handling; compare before and after.</td></tr>
+    <tr><td class="time">2:45 – 3:00</td><td class="mins">15</td><td class="sess">Live Testing</td><td>Teams call another team’s agent and fill the scorecard.</td></tr>
+    <tr class="total"><td>Day 2 total</td><td class="mins">180</td><td colspan="2">Checkpoint: every team has an agent with a knowledge base, a calendar booking and guardrails.</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Day 3 Run-sheet: Build It in Code</h2>
+<table class="run">
+  <thead><tr><th>Time</th><th class="mins">Min.</th><th>Session</th><th>Trainer notes</th></tr></thead>
+  <tbody>
+    <tr><td class="time">0:00 – 0:15</td><td class="mins">15</td><td class="sess">Why Code-Based Agents</td><td>Control, custom logic, cost and open-source tools; when no-code is enough.</td></tr>
+    <tr><td class="time">0:15 – 0:30</td><td class="mins">15</td><td class="sess">Live Demo: Booking</td><td>Run <code>bot_solution.py</code> and book a campus visit by voice. Then show the new row in the booking database.</td></tr>
+    <tr><td class="time">0:30 – 1:30</td><td class="mins">60</td><td class="sess">Building the Pipeline</td><td>Walk through <code>bot.py</code> stage by stage. Teams run it, then complete TODO 1 (persona), TODO 2 (<code>cancel_booking</code>) and TODO 3 (voice and language).</td></tr>
+    <tr class="break"><td class="time">1:30 – 1:40</td><td class="mins">10</td><td colspan="2">Break</td></tr>
+    <tr><td class="time">1:40 – 1:50</td><td class="mins">10</td><td class="sess">Pipeline Recap</td><td>The whole pipeline on the board; no-code and code side by side. Fast teams try <code>AGENT_MODE=outbound</code>.</td></tr>
+    <tr><td class="time">1:50 – 2:10</td><td class="mins">20</td><td class="sess">Capstone Polish</td><td>Teams choose which agent to present (no-code or code) and rehearse a two-minute call.</td></tr>
+    <tr><td class="time">2:10 – 2:45</td><td class="mins">35</td><td class="sess">Demo Day</td><td>Each team’s agent takes a live call in front of the teachers’ panel. Keep strictly to time.</td></tr>
+    <tr><td class="time">2:45 – 3:00</td><td class="mins">15</td><td class="sess">Feedback and Closing</td><td>Show the feedback form QR code; certificates and awards.</td></tr>
+    <tr class="total"><td>Day 3 total</td><td class="mins">180</td><td colspan="2">Checkpoint: every team presents a working agent.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Day 1 Wrap-up Quiz</h2>
+<ol>
+  <li>Name the four steps of the cascade architecture. <i>(Listen, think, act, speak.)</i></li>
+  <li>What does voice activity detection decide? <i>(When the user has started and stopped speaking.)</i></li>
+  <li>Give one example each of an inbound and an outbound agent.</li>
+  <li>Why must the Day 1 page be opened through <code>localhost</code> and not as a file? <i>(The browser allows the microphone only on a secure origin.)</i></li>
+  <li>Name one advantage of a speech-to-speech model and one advantage of the cascade.</li>
+</ol>
+
+<h2>9. Troubleshooting</h2>
+<table>
+  <thead><tr><th style="width:52mm">Problem</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>Microphone blocked</td><td>Click the icon at the left of Chrome’s address bar and allow the microphone for <code>localhost</code>. Check that the headset is the default input in Windows sound settings.</td></tr>
+    <tr><td>Day 1 says “network” error</td><td>Chrome sends speech to Google’s service. Check the internet connection and that the school firewall allows it.</td></tr>
+    <tr><td>No Hindi voice in Day 1</td><td>Use Google Chrome, not Edge. If no Hindi voice is listed, the reply is still shown as text; use the trainer laptop for the Hindi demonstration.</td></tr>
+    <tr><td><code>pip install</code> fails on Windows</td><td>Check <code>python --version</code> shows 3.12 or 3.13 (64-bit). Other versions do not have ready-built packages.</td></tr>
+    <tr><td>Day 3 page does not connect</td><td>Run the bot and Chrome on the same computer. If the school network blocks WebRTC, see the <code>--ice-servers</code> section in the Day 3 README.</td></tr>
+    <tr><td>“Address already in use”</td><td>Another bot is still running. Close it, or start with <code>--port 7861</code>.</td></tr>
+    <tr><td>Error 429 from Gemini</td><td>The request limit was reached. Billing must be on for a full class; wait one minute and try again.</td></tr>
+    <tr><td>ElevenLabs minutes run out</td><td>Move teams to the trainer’s agent for testing and save minutes for Demo Day. Check usage before each day.</td></tr>
+  </tbody>
+</table>
+
+<h2>10. Backup Plan</h2>
+<ul>
+  <li><b>No internet:</b> use the phone hotspot on the trainer laptop and run the demonstrations from there; teams pair up around working computers.</li>
+  <li><b>A service is down:</b> show the recorded demo videos of each day (record them during the lab visit) and continue with prompt design on paper.</li>
+  <li><b>Not enough working computers:</b> teams of three share one computer; mentors rotate between teams.</li>
+</ul>
+
+<h2>11. After the Bootcamp</h2>
+<ul>
+  <li>Delete or rotate every API key the same evening, and remove team agents that are no longer needed.</li>
+  <li>Delete the booking databases and any recordings from lab computers.</li>
+  <li>Export the feedback form responses and send the school a short report: attendance, photographs (as per school policy), list of team agents and the feedback summary.</li>
+</ul>
+
+</body>
+</html>
