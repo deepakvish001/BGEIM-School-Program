@@ -1,0 +1,11 @@
+{
+  "name": "code-the-voice-day1-voice-loop",
+  "private": true,
+  "description": "Code the Voice, Day 1 mini-lab: a listen-think-speak voice loop in the browser",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/brain.test.mjs tests/e2e.test.mjs",
+    "test:brain": "node --test tests/brain.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs"
+  }
+}

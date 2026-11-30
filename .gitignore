@@ -1,0 +1,13 @@
+node_modules/
+
+# Code the Voice bootcamp kit
+.env
+*.db
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+test-results/
+
+# Local tooling state
+.superstack/

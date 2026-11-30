@@ -1,0 +1,4 @@
+# Code the Voice, Day 3: Pipecat voice agent.
+# Needs Python 3.12 or 3.13 (on Windows x64, only these versions have all the binary wheels).
+# pipecat-ai also installs python-dotenv and loguru, which bot.py uses.
+pipecat-ai[runner,webrtc,silero,deepgram,google,elevenlabs]==1.17.0
